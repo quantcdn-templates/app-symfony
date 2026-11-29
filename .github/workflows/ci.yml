@@ -55,17 +55,21 @@ jobs:
       - name: Detect Symfony version
         id: version
         run: |
-          # Get actual installed Symfony version from composer.lock
-          VERSION=$(docker run --rm temp-version-check:latest php -r "
-            \$lock = json_decode(file_get_contents('/var/www/html/composer.lock'), true);
-            foreach (\$lock['packages'] ?? [] as \$pkg) {
-              if (\$pkg['name'] === 'symfony/framework-bundle') {
-                echo preg_replace('/[^0-9.]/', '', \$pkg['version']);
-                exit;
-              }
-            }
-            echo '0.0.0';
-          " 2>/dev/null) || VERSION="0.0.0"
+          # Read the framework version from the committed composer.lock.
+          # Do NOT detect by running the built image: its entrypoint
+          # (/quant/entrypoints/05-require-app-secret.sh) exits when
+          # APP_SECRET is unset, so the old docker-run detection always
+          # returned 0.0.0 and every build pushed :0.x-latest instead of
+          # the :7.x-latest / :7.4.x-latest tags. Fail loudly instead of
+          # publishing wrong tags.
+          VERSION=$(jq -r '.packages[] | select(.name=="symfony/framework-bundle") | .version' src/composer.lock 2>/dev/null | sed -E 's/^v//; s/-.*$//' || true)
+          if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+            VERSION=$(grep -A2 '"name": "symfony/framework-bundle"' src/composer.lock | grep '"version"' | head -1 | sed -E 's/.*: "v?([0-9][0-9.]*)".*/\1/' || true)
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not detect the Symfony version from src/composer.lock"
+            exit 1
+          fi
 
           echo "Detected Symfony version: $VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
