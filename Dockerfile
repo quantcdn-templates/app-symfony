@@ -1,4 +1,5 @@
-FROM ghcr.io/quantcdn-templates/app-apache-php:8.4
+ARG PHP_VERSION=8.4
+FROM ghcr.io/quantcdn-templates/app-apache-php:${PHP_VERSION}
 
 # Remap www-data to UID/GID 1000 to match shared filesystem access points
 RUN groupmod -g 1000 www-data && \
