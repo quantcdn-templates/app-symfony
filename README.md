@@ -8,6 +8,7 @@ A production-ready Symfony application template for Quant Cloud, featuring PHP 8
 
 - **Symfony 7.1** - Latest version of the Symfony framework
 - **PHP 8.4** with common extensions (GD, PDO, BCMath, Intl, etc.)
+- **PHP 8.5** images are also published: each tag has a `-php8.5` variant (for example `:latest-php8.5`). The tags without a suffix stay on PHP 8.4.
 - **Apache + mod_php** - Simple single-container setup
 - **Doctrine ORM** - Ready for database integration
 - **Twig Templates** - Powerful templating engine
